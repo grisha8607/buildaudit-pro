@@ -1,0 +1,158 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><title>BuildAudit Pro</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f5;color:#13292e;font:14px Arial,sans-serif}aside{width:218px;background:linear-gradient(145deg,#10232c,#062e30);position:fixed;inset:0 auto 0 0;padding:30px 15px;color:white;display:flex;flex-direction:column;gap:7px}.brand{white-space:nowrap;display:flex;align-items:center;font-size:18px;gap:8px;font-weight:bold;margin:0 6px 38px}.brand svg{width:33px}button,select,input{font:inherit;border:1px solid #dae1de;background:white;color:inherit;padding:10px 14px;border-radius:9px;cursor:pointer;max-width:100%}button:hover,select:hover{border-color:#168e80;color:#008573}aside button{background:none;text-align:left;border:0;padding:14px;color:#dfebec}aside button:hover,.active,.primary{background:#056960;color:white}.primary:hover{color:white;background:#008475}aside i{display:inline-block;width:29px;font-size:19px;font-style:normal;vertical-align:middle}.user{margin-top:auto;border-top:1px solid #ffffff30;padding:22px 4px 0}.avatar{background:#167a70;padding:10px;border-radius:50%;display:inline-block;margin-right:7px}main{margin-left:218px;padding:24px 3%;max-width:1680px}.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.push{margin-left:auto}h1{font-size:clamp(25px,3vw,38px);letter-spacing:-1.3px;margin:26px 0 6px}h2{font-size:17px;margin:0;letter-spacing:-.4px}small,.muted,footer{color:#607277;line-height:1.55;font-size:13px}.grid,.split{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:20px 0}.split{grid-template-columns:minmax(0,2fr) minmax(270px,1fr)}section{background:white;border:1px solid #e1e6e4;border-radius:16px;padding:20px;box-shadow:0 3px 7px #14262805;min-width:0;margin-top:16px}.grid section,.split section{margin:0}.big{font-size:clamp(21px,2.1vw,34px);letter-spacing:-1px;font-weight:bold;margin-top:9px;font-variant-numeric:tabular-nums}.ico{float:right;border-radius:13px;background:#e1f6ef;color:#07796d;font-size:23px;padding:10px 13px}.ring{width:158px;aspect-ratio:1;border-radius:50%;margin:24px auto;display:grid;place-items:center}.ring div{background:white;border-radius:50%;width:72%;height:72%;display:grid;place-content:center;text-align:center;font-size:26px;font-weight:bold}.legend{margin:15px 0}.dot{width:11px;height:11px;border-radius:3px}.wrap{overflow:auto;max-height:62vh;margin-top:12px}table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}td,th{padding:13px 10px;text-align:left;border-bottom:1px solid #ebefee}th{position:sticky;top:0;background:#f4f6f5;color:#536469}tr[data-i]{cursor:pointer}tr:hover td{background:#f0faf8}td:last-child,th:last-child{text-align:right;white-space:nowrap}.tag{border-radius:6px;padding:5px 8px;background:#def4ed;color:#086c60;font-size:12px;display:inline-block}.warn{background:#fff0d6;color:#955700}.bad{background:#ffe5df;color:#ab3629}#plan{display:block;width:100%;height:305px;touch-action:none;cursor:grab;background:radial-gradient(ellipse,#eeeae3,white 72%)}#plan g:hover{filter:brightness(.93);cursor:pointer}footer{margin:20px 0}dialog{border:none;border-radius:18px;padding:26px;width:min(560px,94%);color:inherit;line-height:1.6}dialog::backdrop{background:#04232866}p{line-height:1.55}#detail{border-top:1px solid #eee;padding-top:12px}input{min-width:0}.mini button{padding:6px 10px}pre{white-space:pre-wrap;font:inherit}
+@media(max-width:980px){aside{position:static;width:auto;flex-direction:row;overflow:auto;padding:10px;white-space:nowrap}.user{display:none}.brand{margin:0 10px}main{margin:0}.split{grid-template-columns:1fr}.grid{gap:7px}.ico{display:none}.grid section{padding:12px}}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.grid section{display:flex;justify-content:space-between;align-items:center}.big{margin:0;font-size:20px}section{padding:13px}#plan{height:230px}.push{margin-left:0}aside button{padding:9px}}
+@media print{aside,button,input,select,.no{display:none!important}main{margin:0;padding:0}.wrap{overflow:visible;max-height:none}td,th{padding:5px;font-size:10px}tr,.grid,.split{break-inside:avoid}*{print-color-adjust:exact}section{box-shadow:none}#plan{height:210px}}
+</style><aside id=side></aside><main id=app></main><dialog id=modal></dialog><input hidden type=file id=file accept=".xlsx">
+<script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"}}</script><script>
+const books=/*BOOKS*/, $=s=>document.getElementById(s),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),num=v=>typeof v==='number'&&Number.isFinite(v),round=v=>Math.round((v+1e-9)*100)/100
+let ru=false,t=(a,b)=>ru?a:b,idx=0,page=0,floor=0,sel='',angle=-.28,zoom=1,other=null,mode='',projects=[],filter='',kind=0
+const fmt=v=>num(v)?v.toLocaleString(ru?'ru-RU':'en-US',{maximumFractionDigits:3}):'—',money=v=>num(v)?v.toLocaleString(ru?'ru-RU':'en-US',{style:'currency',currency:P().cur}):'—',P=()=>projects[idx]
+function standard(name,b){
+let eu=!!b.Ground,rows=[],rooms=[],s=b.Summary,checks=[]
+for(let [i,r] of b.BOQ.entries())if(i>=4&&r[1]&&r[0]!=null)rows.push({sheet:'BOQ',n:i+1,name:r[1],unit:r[2],q:r[3],rate:r[16],total:r[15],parts:[r[10],r[12],r[13],r[14]],group:r[0]})
+for(let [i,r] of b.Materials.entries())if(i>=4&&r[0])rows.push({sheet:'Materials',n:i+1,name:r[1],unit:r[2],q:r[3],rate:r[4],total:r[5],ref:+String(r[6]).match(/BOQ\s+(\d+)/)?.[1],need:r[12],pack:r[13]})
+function add(r,x,y,w,d,a,l,id=r[0]){rooms.push({id:String(id),name:r[1],finish:r[2],x,y,w,d,a,l})}
+if(eu){
+for(let i=0;i<10;i++){let x=i%5*6,y=i<5?0:8;add(b.Rooms[4],x,y,6,6,b.Rooms[4][10]/10,0,201+i);add(b.Rooms[5],x,i<5?4:8,2,2,b.Rooms[5][10]/10,0,'B'+String(i+1).padStart(2,'0'))}
+add(b.Rooms[6],0,6,30,2,60,0)
+let x=0;b.Ground.slice(4).forEach((r,i)=>{if(i===3||i===9)x=0;add(r,x,i<3?0:i===9?6:8,r[3],r[4],r[7],1);x+=r[3]})
+}else{let x=0;b.Rooms.slice(4).forEach((r,i)=>{if(i===3||i===6)x=0;add(r,x,i<3?0:i===6?23:29,r[4],r[5],r[10],0);x+=r[4]})}
+return audit({name:name.replace(/\.xlsx$/i,'').replace('-R03','').replace('-',' '),cur:eu?'EUR':'USD',rows,rooms,total:s[12][1],parts:[5,6,7,8,10,11,12].map(i=>s[i-1][1]),direct:s[8][1],area:s[15][1],source:name})}
+function audit(p){
+let seen=new Map,units=new Map,issues=[],sum=0,ok=true
+for(let r of p.rows){
+let issue=(code,d=null,extra='')=>issues.push({r,code,d,extra}),key=(r.sheet+'|'+(r.zone||r.ref||r.group||'')+'|'+r.name).trim().toLowerCase().replace(/\s+/g,' '),u=String(r.unit??'').trim().toLowerCase(),k=[key,u,r.q,r.rate].join('|')
+if(!u)issue(1)
+if(units.has(key)&&units.get(key)!==u)issue(6,null,units.get(key))
+units.set(key,u)
+if(seen.has(k))issue(5,null,'#'+seen.get(k))
+seen.set(k,r.n)
+if(!num(r.q))issue(2)
+else if(r.q<=0)issue(7)
+if(!num(r.rate))issue(0)
+else if(r.rate<=0)issue(8)
+if(!num(r.total))issue(3)
+else{let expected=r.parts?(r.parts.every(num)?r.parts.reduce((a,b)=>a+b,0):null):num(r.q)&&num(r.rate)?r.q*r.rate:null
+if(r.parts&&!num(expected))issue(9)
+if(num(expected)&&Math.abs(round(expected)-round(r.total))>.010001)issue(4,round(r.total-round(expected)),round(expected))
+if(r.parts&&num(r.q)&&r.q>0&&num(r.rate)&&Math.abs(r.total/r.q-r.rate)>.00501)issue(10)}
+if(num(r.need)&&num(r.pack)&&r.q*r.pack+1e-6<r.need)issue(11)
+if(!p.rooms.length||r.sheet==='BOQ'){if(num(r.total))sum+=r.total;else ok=false}
+}
+if(p.parts){for(let [name,v,w] of [['BOQ',sum,p.direct],['Materials',p.rows.filter(r=>r.sheet==='Materials').reduce((a,r)=>a+(r.total||0),0),p.parts[0]],['Summary',p.parts.reduce((a,b)=>a+b,0),p.total]])if(!num(w)||Math.abs(v-w)>.011)issues.push({r:{sheet:name,name,n:'Σ'},code:12,d:num(w)?round(w-v):null,extra:round(v)})}
+else p.total=ok?round(sum):null
+for(let f of p.scan?.findings||[])issues.push({code:f.code,r:f})
+p.issues=issues.sort((a,b)=>severity(a)-severity(b));return p}
+const severity=i=>[5,6,7,8,10,11,14,15,16,17,18,19,20].includes(i.code)?1:0
+function reason(i){return t(['Нет цены','Нет единицы','Нет объёма','Нет суммы','Расхождение суммы','Возможный дубль','Разные единицы','Проверьте объём','Проверьте цену','Нет компонента','Проверьте ставку','Недостаточно упаковок','Расхождение итога','Ошибка Excel / ссылки','Нет кэша формулы','Внешняя ссылка','Скрытый лист','Скрытая строка','Скрытый столбец','Самоссылка','Формула не разобрана'],['Missing rate','Missing unit','Missing quantity','Missing amount','Amount mismatch','Possible duplicate','Unit conflict','Check quantity','Check rate','Missing component','Rate mismatch','Pack shortage','Subtotal mismatch','Excel / reference error','Missing formula cache','External link','Hidden sheet','Hidden row','Hidden column','Self-reference','Unparsed formula'])[i.code]}
+Object.entries(books).forEach(([n,b])=>projects.push(audit({...standard(n,b),scan:b.scan})))
+function render(){
+let p=P(),nav=t(['Обзор','Смета','Замечания','Сравнение','Отчёты'],['Overview','Estimate','Issues','Bid comparison','Reports']),n=p.issues.length,c=p.issues.filter(i=>!severity(i)).length
+$('side').innerHTML='<div class=brand><svg viewBox="0 0 36 42" fill="none" stroke="white" stroke-width="2.3"><path d="M3 39V10L19 2L30 8L4 22L20 30L33 23L23 17M4 29L15 35L33 25"/></svg>BuildAudit Pro</div>'+nav.map((v,i)=>'<button class="'+(page===i?'active':'')+'" onclick="go('+i+')"><i>'+['⌂','▤','⚑','▥','▧'][i]+'</i>'+v+'</button>').join('')+'<div class=user><span class=avatar>GA</span> Grigor Apinyan</div>'
+$('app').innerHTML=`<div class=bar><select onchange="idx=+this.value;floor=0;sel='';other=null;go(0)">${projects.map((x,i)=>`<option value="${i}" ${i===idx?'selected':''}>${esc(x.name)}</option>`).join('')}</select><button class=push onclick="ru=!ru;render()">${ru?'RU / EN':'EN / RU'}</button><button onclick="upload('new')">＋ Excel</button><button class=primary onclick="go(4)">⇩ &nbsp; ${t('Отчёт','Export report')}</button></div><h1>${page?nav[page]:t('Аудит сметы','Estimate audit')}</h1><div class=muted>${esc(p.name)} &nbsp; / &nbsp; ${p.area?(p.cur==='EUR'?t('Бутик-отель • Лиссабон • 840 м²','Boutique hotel • Lisbon • 840 m²'):t('Офис • 3 014 кв. футов','Office fit-out • 3,014 SF')):esc(p.source)} · ${p.cur}</div>`
+let cards='<div class=grid>'+[[p.parts?t('Сумма без налога','Tender excl. tax'):t('Сумма строк','Line total'),money(p.total),'▱'],[t('Замечания','Open issues'),n,'⚑'],[t('Строк проверено','Lines screened'),p.rows.length,'✓']].map(([a,b,i])=>`<section><span class=ico>${i}</span><small>${a}</small><div class=big>${b}</div></section>`).join('')+'</div>'
+let labels=t(['Материалы','Работы','Техника','Доставка','Накладные','Прибыль','Резерв'],['Materials','Labour','Plant','Shipping','Overhead','Profit','Risk'])
+let chart=p.parts?['#087a70','#6fbfb4','#e4bc73','#8597ae','#284550','#db8769','#bfc9be']:['#ec7366','#edb555','#128c7c'],vals=p.parts||[c,n-c,p.rows.length-new Set(p.issues.map(i=>i.r)).size],a=0
+if(vals.some(v=>!num(v)||v<0)||vals.every(v=>!v))vals=vals.map(v=>num(v)?v:0);let ring=`<section><h2>${p.parts?t('Структура цены','Cost breakdown'):t('Результат проверки','Audit results')}</h2><div class=ring style="background:conic-gradient(${vals.map((v,i)=>chart[i]+' '+a+'% '+(a+=100*v/vals.reduce((x,y)=>x+y,0))+'%').join(',')})"><div>${n}<small>${nav[2]}</small></div></div>${vals.map((v,i)=>`<div class="bar legend"><span class=dot style="background:${chart[i]}"></span>${p.parts?labels[i]:t(['Ошибки','Проверить','Чистых строк'],['Errors','Review','Clear rows'])[i]}<b class=push>${p.parts?money(v):v}</b></div>`).join('')}</section>`
+let body=''
+if(!page||page===4)body=cards+(page===4?`<section class="bar no"><button class=primary onclick="downloadReport()">↓ Excel XML</button><button onclick="print()">PDF / ${t('Печать','Print')}</button></section>`:'')+`<div class=split><section>${p.rooms.length?`<div class="bar mini"><h2>${t('Помещения','Spaces')}</h2>${p.rooms.some(r=>r.l)?`<button onclick="floor=1-floor;sel='';render()">${floor?'L00 · '+t('Общие зоны','Public areas'):'L01 · '+t('Номера','Guest rooms')} ⇅</button>`:''}<button class=push onclick="angle-=.3;draw()">↶</button><button onclick="zoom=Math.max(.6,zoom-.15);draw()">−</button><button onclick="zoom=Math.min(2,zoom+.15);draw()">+</button><button onclick="angle=-.28;zoom=1;draw()">⟲</button></div><svg id=plan viewBox="0 0 700 340"></svg><div id=detail></div>`:summary(p)} </section>${ring}</div>`
+if(!page||page===2||page===4)body+=`<section><div class=bar><h2>${nav[2]}</h2>${!page&&n>5?'<button class=push onclick="go(2)">'+t('Все','All')+' →</button>':''}</div>${n?table(t(['Приоритет','Причина','Позиция','Источник','Разница'],['Priority','Finding','Item','Source','Delta']),p.issues.slice(0,page?n:5).map((i,j)=>[`<span class="tag ${severity(i)?'warn':'bad'}">${severity(i)?t('Проверить','Review'):t('Ошибка','Error')}</span>`,reason(i),esc(i.r.name),esc(i.r.sheet)+' · '+esc(i.r.n),money(i.d)]),'inspectIssue'):'<p class=tag>✓ '+t('По выполненным проверкам замечаний нет','No findings under applied rules')+'</p> <button onclick="go(1)">'+t('Открыть смету','View estimate')+' →</button>'}</section>`
+if(page===1)body=`<section><div class=bar><input placeholder="${t('Поиск по смете','Search items')}" oninput="filter=this.value;list()">${p.parts?'<button onclick="kind=0;list()">BOQ</button><button onclick="kind=1;list()">'+labels[0]+'</button>':''}</div><div id=lines></div></section>`
+if(page===3)body=`<section><div class=bar><h2>${t('Сравнение сумм по позициям','Line amount comparison')}</h2><button class="primary push" onclick="upload('compare')">＋ Excel</button></div>${other?compare():`<p>${t('Выберите второй файл в той же валюте. Повторяющиеся позиции нужно сверить вручную.','Select a second bid in the same currency. Repeated items require manual review.')}</p>`}</section>`
+$('app').insertAdjacentHTML('beforeend',body+`<footer>${esc(p.source)} · ${t('Использованы сохранённые значения Excel. Перед загрузкой пересчитайте и сохраните книгу. Проверка не подтверждает полноту работ и рыночные цены.','Uses saved Excel values. Recalculate and save before import. Scope completeness and market rates are not verified.')}${p.parts?' '+t('План схематический. Цены расчётные.','Schematic layout. Assumed rates.'):''}</footer>`)
+if($('plan'))draw();if(page===1)list();decorate()
+}
+function go(i){page=i;filter='';kind=0;render()}
+function summary(p){return '<h2>'+t('По листам','By sheet')+'</h2>'+table([t('Лист','Sheet'),t('Строки','Rows'),t('Сумма','Amount')],[...new Set(p.rows.map(r=>r.sheet))].map(s=>{let a=p.rows.filter(r=>r.sheet===s);return [esc(s),a.length,a.every(r=>num(r.total))?money(a.reduce((v,r)=>v+r.total,0)):'—']}))}
+function table(h,rows,fn){return '<div class=wrap><table><thead><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr '+(fn?'data-i="'+i+'" onclick="'+fn+'('+i+')"':'')+'>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
+let visible=[]
+function list(){visible=P().rows.filter(r=>(!P().parts||r.sheet===(kind?'Materials':'BOQ'))&&String(r.name).toLowerCase().includes(filter.toLowerCase()));$('lines').innerHTML=table(t(['Стр.','Позиция','Ед.','Объём','Цена','Сумма'],['Row','Description','Unit','Qty','Rate','Amount']),visible.map(r=>[r.n,esc(r.name),esc(r.unit),fmt(r.q),money(r.rate),money(r.total)]),'inspect')}
+function inspect(i){show(visible[i])}
+function inspectIssue(i){let f=P().issues[i];show(f.r,reason(f)+' '+esc(f.extra))}
+function popup(s){$('modal').innerHTML='<button style="float:right" onclick="$(\'modal\').close()">×</button>'+s;$('modal').showModal()}
+function show(r,msg=''){let children=P().rows.filter(x=>x.ref===r.n&&r.sheet==='BOQ')
+popup(`<small>${esc(r.sheet)} · ${r.n}</small><h2>${esc(r.name)}</h2><p>${msg}</p><p>${r.parts?r.parts.map(money).join(' + '):fmt(r.q)+' '+esc(r.unit)+' × '+money(r.rate)} → <b>${money(r.total)}</b></p>`+(children.length?table(['Materials','Qty','Σ'],children.map(x=>[esc(x.name),fmt(x.q)+' '+esc(x.unit),money(x.total)])):'')+'<button onclick="explain()">Ollama · '+t('Разобрать строку','Explain row')+'</button><pre id=answer></pre>');current={r,msg}}
+let current
+async function explain(){let a=$('answer');a.textContent='…';try{let res=await fetch('/ai',{method:'POST',headers:{'X-Local':token,'Content-Type':'application/json'},body:JSON.stringify({model:'qwen2.5:3b',stream:false,prompt:t('Кратко объясни сметную строку и что проверить. Не выдумывай данные.','Explain this estimate row briefly and suggest checks. Do not invent facts.')+JSON.stringify(current)})});let b=await res.json();if(!b.response)throw Error();a.textContent=b.response}catch{a.textContent=t('Нет связи. Запустите Start.cmd и Ollama с qwen2.5:3b.','Start Start.cmd and Ollama with qwen2.5:3b.')}}
+function draw(){
+let p=P(),rooms=p.rooms.filter(r=>r.l===floor),hotel=p.cur==='EUR',w=hotel?30:58,h=hotel?14:52,u=hotel?1:2.5,s=Math.sin(angle),c=Math.cos(angle),k=Math.min(648/(Math.abs(c*w)+Math.abs(s*h)),285/(.62*(Math.abs(s*w)+Math.abs(c*h))+u*1.6))*zoom,svg=$('plan')
+function pt(x,y,z=0){x-=w/2;y-=h/2;return [350+k*(c*x-s*y),178+k*(.62*(s*x+c*y)-z)]}
+function poly(points,color){return '<polygon points="'+points.map(a=>pt(...a).join(',')).join(' ')+'" fill="'+color+'" stroke="#513e301f" stroke-width=".6"/>'}
+function box(x,y,a,b,z,color,base=0){let v=[[x,y],[x+a,y],[x+a,y+b],[x,y+b]],top=v.map(q=>[...q,z+base]);return v.map((q,i)=>{let j=(i+1)%4;return poly([[...q,base],[...v[j],base],top[j],top[i]],i%2?'#b3a797':'#d0c4b5')}).join('')+poly(top,color)}
+let chosen=rooms.find(r=>r.id===sel)||rooms[0];sel=chosen.id
+function flags(r){let line=p.rows.find(x=>x.sheet==='BOQ'&&String(x.name).startsWith(r.finish+' '));return line?p.issues.filter(i=>i.r===line||i.r.ref===line.n):[]}
+let html=box(0,0,w,h,u*.35,'#f5f0e9',-u*.35),labels=''
+rooms.sort((a,b)=>a.id.startsWith('B')-b.id.startsWith('B')||pt(a.x,a.y)[1]-pt(b.x,b.y)[1])
+for(let r of rooms){
+let {x,y,w:a,d:b,id}=r,wet=id.startsWith('B'),guest=r.name==='Guest bay',color=flags(r).length?'#ff9b83':id===sel?'#8fdace':wet?'#cedbdc':b<=2*u?'#efece6':'#eadbc7',d=.11*u
+html+='<g data-room="'+id+'"><title>'+esc(r.name)+' '+id+'</title>'+box(x,y,a,b,.02,color)
+for(let i=.45*u;i<a;i+=.45*u)html+=poly([[x+i,y],[x+i+.018*u,y],[x+i+.018*u,y+b],[x+i,y+b]],'#46351113')
+let wall=(x,y,a,b)=>box(x,y,a,b,.55*u,'#fffdf9')
+html+=wall(x,y,a,d)+wall(x,y,d,b)+wall(x+a-d,y,d,b)+wall(x,y+b-d,a*.65,d)
+if(guest){
+let X=x+3.1,Y=y+(y?3.15:.45)
+html+=box(X-.22,Y-.2,2.4,2.95,.05,'#b4ab99')+box(X,Y,1.9,2.5,.36,'#fffdf5')+box(X,Y+.85,1.9,1.64,.045,'#b5c3bb',.36)
+for(let j of [0,1])html+=box(X+.12+j*.89,Y+.16,.76,.44,.12,'white',.36)+box(X-.64+j*2.7,Y,.52,.52,.52,'#ae805e')
+html+=box(x+.55,y+(y?4.7:.65),1.6,.68,.58,'#aa8565')
+}else if(wet)html+=box(x+.23,y+.25,.73,.68,.34,'white')+box(x+1.15,y+.9,.62,.86,.27,'#f9ffff')
+else if(b>2.5*u&&a>=3*u){
+for(let j=0;j<Math.max(1,Math.floor(a/(5*u)));j++){let X=x+j*5*u+.7*u,Y=y+b*.4;html+=box(X,Y,1.65*u,.85*u,.55*u,'#b58662')+box(X+.45*u,Y+1.1*u,.64*u,.64*u,.37*u,'#688982')+box(X+.45*u,Y-.85*u,.64*u,.64*u,.37*u,'#688982')}
+}
+html+='</g>'
+let [X,Y]=pt(x+a*(guest ? .58 : .5),y+b*.5,.35*u)
+labels+=`<g data-room="${id}" transform="translate(${X} ${Y})"><rect x="-17" y="-10" width="34" height="19" rx="5" fill="${id===sel?'#00675e':'#ffffffeb'}"/><text text-anchor="middle" y="4" font-size="11" font-weight="bold" fill="${id===sel?'white':'#263c40'}">${id}</text></g>`
+}
+svg.innerHTML=html+labels
+let start,old
+svg.onpointerdown=e=>{start=e.clientX;old=angle;svg.setPointerCapture(e.pointerId);svg.dataset.hit=e.target.closest('[data-room]')?.dataset.room||''}
+svg.onpointermove=e=>{if(svg.hasPointerCapture(e.pointerId)&&svg.dataset.start){angle=+svg.dataset.old+(e.clientX-Number(svg.dataset.start))*.008;draw()}}
+svg.onpointerup=e=>{if(Math.abs(e.clientX-Number(svg.dataset.start))<5&&svg.dataset.hit)sel=svg.dataset.hit;svg.dataset.start='';draw()}
+let down=svg.onpointerdown;svg.onpointerdown=e=>{down(e);svg.dataset.start=start;svg.dataset.old=old}
+let marked=flags(chosen);let item=p.rows.find(r=>r.sheet==='BOQ'&&String(r.name).startsWith(chosen.finish+' ')),area=chosen.a
+$('detail').innerHTML=`<div class=bar>${marked.length?'<button class="tag bad" onclick="go(2)">⚑ '+marked.length+'</button>':''}<b>${sel} · ${esc(chosen.name)}</b><span class=tag>${fmt(area)} ${hotel?'m²':'SF'}</span><b class=push>${item&&num(item.total)&&item.q?money(item.total*area/item.q):'—'}</b></div><small>${esc(item?.name)} · ${t('Доля стоимости пола по площади','Floor finish allocated by area')}</small> ${item?'<button onclick="show(P().rows['+p.rows.indexOf(item)+'])">BOQ '+item.n+' ↗</button>':''}`
+}
+function compare(){let [head,...rows]=paired();return '<p>A · '+esc(P().name)+' / B · '+esc(other.name)+'</p><small>'+t('Сравнение по названию, зоне и единице. × означает повтор. Для R03 сравниваются прямые затраты.','Item, zone and unit match. × means repeated lines. Direct costs for R03.')+'</small>'+table(head,rows.map(r=>r.map(v=>num(v)?fmt(v):esc(v??'—'))))}
+async function unzip(buf){
+let v=new DataView(buf),u=i=>v.getUint16(i,true),l=i=>v.getUint32(i,true),i=v.byteLength-22,files={},decoder=new TextDecoder()
+while(i>=0&&l(i)!==0x06054b50)i--
+if(i<0)throw Error('ZIP')
+let pos=l(i+16),size=0
+for(let j=0;j<u(i+10);j++){
+let name=decoder.decode(new Uint8Array(buf,pos+46,u(pos+28))),off=l(pos+42),len=l(pos+20),method=u(pos+10)
+if(/^xl\/(worksheets\/sheet\d+\.xml|workbook.xml|_rels\/workbook.xml.rels|sharedStrings.xml)$/.test(name)){
+size+=l(pos+24);if(size>40000000)throw Error('XML > 40 MB')
+let blob=new Blob([new Uint8Array(buf,off+30+u(off+26)+u(off+28),len)])
+files[name]=new DOMParser().parseFromString(method?await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).text():await blob.text(),'application/xml')}
+pos+=46+u(pos+28)+u(pos+30)+u(pos+32)}
+let nodes=(e,k)=>[...e?.getElementsByTagNameNS('*',k)||[]],strings=nodes(files['xl/sharedStrings.xml'],'si').map(x=>x.textContent),out=Object.create(null)
+for(let sh of nodes(files['xl/workbook.xml'],'sheet')){
+let target=nodes(files['xl/_rels/workbook.xml.rels'],'Relationship').find(e=>e.getAttribute('Id')===sh.getAttribute('r:id'))?.getAttribute('Target')
+let rows=[],xml=files[target?.startsWith('/')?target.slice(1):'xl/'+target]
+if(!xml)continue
+for(let cell of nodes(xml,'c')){
+let [,col,n]=cell.getAttribute('r').match(/^([A-Z]+)(\d+)$/),j=[...col].reduce((a,c)=>a*26+c.charCodeAt(0)-64,0)-1
+if(n>80000||j>500)throw Error('80 000 × 501')
+let type=cell.getAttribute('t'),val=nodes(cell,'v')[0]?.textContent
+;(rows[n-1]??=[])[j]=type==='s'?strings[val]:type==='inlineStr'?cell.textContent:type==='e'?null:val==null||val===''?null:type==='str'?val:+val}
+out[sh.getAttribute('name')]=Array.from(rows,r=>r||[])}
+return out}
+let pending,filename
+function upload(m){mode=m;$('file').value='';$('file').click()}
+function accept(p){if(!p.rows.length)throw Error('Empty sheet');if(mode==='compare'){if(p.cur!==P().cur)throw Error(t('Валюты различаются','Currency mismatch'));other=p;go(3)}else{idx=projects.push(p)-1;other=null;floor=0;sel='';go(0)}$('modal').close()}
+$('file').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;filename=f.name;if(f.size>15000000)throw Error('15 MB');let raw=await f.arrayBuffer();pendingScan=await call('scan',raw);pending=await unzip(raw)
+if(pending.BOQ?.[3]?.[15]==='Direct'&&pending.Materials&&pending.Rooms&&pending.Summary)return accept(attach(standard(filename,pending)))
+if(!Object.keys(pending).length)throw Error('XLSX')
+popup(`<h2>${t('Сопоставить колонки','Map columns')}</h2><p>${esc(filename)}</p><select id=sheet onchange="mapping(true)">${Object.keys(pending).map(n=>'<option>'+esc(n)+'</option>').join('')}</select> <select id=currency>${['EUR','USD','GBP','RUB','AMD','CAD'].map(c=>'<option '+(c===P().cur?'selected':'')+'>'+c+'</option>').join('')}</select><p>${t('Строка заголовков','Header row')} <input style="width:95px" type=number min=1 id=head onchange="mapping()"></p><p><label><input id=multi type=checkbox> ${t('Объединить листы с такими же заголовками','Merge sheets with matching headers')}</label></p><div id=fields></div><small>${t('Выберите лист с позициями без промежуточных итогов. Строки без названия и строки «Итого» пропускаются. Сумма = количество × цена.','Choose a flat item sheet. Blank descriptions and total labels are skipped. Amount = quantity × rate.')}</small><p><button class=primary onclick="readRows()">${t('Проверить','Run audit')}</button></p>`);mapping(true)
+}catch(e){alert(t('Ошибка импорта ','Import error ')+e.message)}}
+function mapping(auto){let a=pending[$('sheet').value];if(auto)$('head').value=Math.max(1,a.findIndex(r=>r.filter(v=>typeof v==='string').length>=4)+1)
+let row=a[+$('head').value-1]||[],patterns=[/description|work item|наимен|описан|product|работ/i,/^unit$|buy unit|ед\.|единиц|uom/i,/qty|quantity|кол|объ.м|units to buy/i,/price|rate|цен|расцен/i,/total|amount|сумм|стоим|extended/i,/room|зона|помещ|location/i]
+$('fields').innerHTML=t(['Позиция','Единица','Объём','Цена','Сумма','Зона'],['Item','Unit','Quantity','Rate','Amount','Zone']).map((v,i)=>`<p class=bar>${v}<select style="max-width:65%" class=push id=m${i}><option value="-1">—</option>${row.map((h,j)=>'<option value="'+j+'" '+(row.findIndex(x=>patterns[i].test(x))===j?'selected':'')+'>'+esc(h)+'</option>').join('')}</select></p>`).join('')}
+function readRows(){try{let m=Array.from({length:6},(_,i)=>+$('m'+i).value);if(m.slice(0,5).includes(-1)||new Set(m).size!==6)throw Error(t('Укажите разные столбцы для первых пяти полей','Select unique columns for the first five fields'))
+let rows=[],sheet=$('sheet').value,number=v=>{if(num(v))return v;let s=String(v??'').replace(/\s/g,'').replace(',','.');return s&&num(+s)?+s:null}
+pending[sheet].forEach((r,i)=>{if(i<+$('head').value)return;let [name,unit,q,rate,total,zone]=m.map(j=>r[j]);if(!name||/^(итого|всего|total|subtotal|grand total)\b/i.test(name)||/^итого|^всего/i.test(name))return;rows.push({sheet,n:i+1,name,unit,q:number(q),rate:number(rate),total:number(total),zone})})
+moreRows(rows,m,sheet);if(!rows.length)throw Error(t('Нет позиций','No items'));accept(attach({source:filename,name:filename,rooms:[],cur:$('currency').value,rows}))}catch(e){alert(e.message)}}
+/*MORE*/
+render()
+</script></html>
