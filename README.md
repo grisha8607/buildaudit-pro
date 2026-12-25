@@ -66,3 +66,8 @@ python check.py
 The Chromium workflow exercises snapshot comparison, report downloads, multi-sheet import and a broken reference. Screenshots above come from the running app. Windows startup and the optional Ollama integration still need on-device verification.
 
 Third-party notices are included for [Three.js](vendor/LICENSE) and [DejaVu Sans](vendor/font-license.txt).
+
+---
+
+**Grigor Apinyan** · Available for remote work and freelance projects  
+[apinyangrigor@gmail.com](mailto:apinyangrigor@gmail.com) · [LinkedIn](https://www.linkedin.com/in/grigor-apinyan-967949444/)
